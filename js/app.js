@@ -22,6 +22,7 @@
   ];
 
   function init(){
+    lockBattleTouch();
     renderParty();renderModes();renderDifficulties();renderMap();renderContent();renderPracticeTypes();renderCustomStages();
     bindNavigation();bindSettings();bindResults();bindDepthMotion();updatePlayerUI();applySettings();DH.Audio.configure(game.save.settings);
     setTimeout(()=>showScreen("main"),80);
@@ -32,8 +33,18 @@
     if(name!=="characters")clearInterval(modelTimer);
     $("pause-modal").hidden=true;$("tutorial-modal").hidden=true;
     document.querySelectorAll(".screen").forEach(screen=>screen.classList.toggle("active",screen.dataset.screen===name));
-    activeScreen=name;window.scrollTo(0,0);
+    activeScreen=name;window.scrollTo(0,0);document.documentElement.classList.toggle("battle-lock",name==="battle");
     if(name==="main")updatePlayerUI();if(name==="characters")renderCharacter();if(name==="map")renderMap();if(name==="content")renderContent();if(name==="custom")renderCustomStages();
+  }
+  // In-app browsers on iPhone drag the whole page when a finger moves on it, which
+  // steals the pen stroke. During a battle no touch may scroll, zoom or pull the page.
+  function lockBattleTouch(){
+    const inBattle=()=>activeScreen==="battle",modalOpen=()=>!$("pause-modal").hidden||!$("tutorial-modal").hidden;
+    const block=event=>{if(inBattle()&&event.cancelable&&!(event.target.closest&&event.target.closest('input[type="range"],.modal')))event.preventDefault();};
+    document.addEventListener("touchmove",block,{passive:false});
+    $("drawing-canvas").addEventListener("touchstart",event=>{if(event.cancelable)event.preventDefault();},{passive:false});
+    ["gesturestart","gesturechange","dblclick"].forEach(type=>document.addEventListener(type,event=>{if(inBattle()&&!modalOpen())event.preventDefault();},{passive:false}));
+    $("screen-battle").addEventListener("selectstart",event=>event.preventDefault());
   }
   function toast(message){const node=$("toast");node.textContent=message;node.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>node.classList.remove("show"),2500);}
   function heroMarkup(character,withName=true){return `<div class="hero-card-figure hero-${character.id}" style="--hero:${character.color}"><img class="hero-sprite hero-front-sprite" src="${character.frontAsset}" width="256" height="266" decoding="async" alt="${character.name} ${character.title}">${withName?`<b class="hero-nameplate">${character.name}</b>`:""}</div>`;}

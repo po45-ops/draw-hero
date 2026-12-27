@@ -9,13 +9,16 @@
     const m=ctx.measureText(text),tall=ctx.measureText("ฟ"),low=ctx.measureText("ญ");
     const up=Math.max(m.actualBoundingBoxAscent,tall.actualBoundingBoxAscent),down=Math.max(m.actualBoundingBoxDescent,low.actualBoundingBoxDescent);
     const size=Math.min(h*.54/up,h*.2/down,w*.78/Math.max(1,m.width))*100;
-    return {text,size,baseline:h*BASELINE,head:h*BASELINE-size*ctx.measureText("ก").actualBoundingBoxAscent/100};
+    const body=size*ctx.measureText("ก").actualBoundingBoxAscent/100;
+    // Long phrases are small, so sit them nearer the middle of a tall board.
+    const baseline=Math.min(h*BASELINE,h*.54+body*.5);
+    return {text,size,baseline,head:baseline-body};
   };
   proto.drawGuide=function(){
     if(!this.practiceFrame&&!this.ruled){original.call(this);return;}
     const ctx=this.ctx,w=this.canvas.width,h=this.canvas.height,unit=Math.max(1,h/420),visible=this.guide&&this.guideMode!=="none"&&this.guideOpacity>0;
     ctx.save();ctx.strokeStyle="#876d4670";ctx.lineWidth=2*unit;ctx.setLineDash([8*unit,9*unit]);if(this.practiceFrame)ctx.strokeRect(w*.08,h*.1,w*.84,h*.8);
-    const lines=[h*BASELINE];if(visible){const head=this.guideLayout(w,h).head;if(lines[0]-head>h*.17)lines.push(head);}
+    const lines=[h*BASELINE];if(visible){const layout=this.guideLayout(w,h);lines[0]=layout.baseline;if(layout.baseline-layout.head>h*.12)lines.push(layout.head);}
     lines.forEach(y=>{ctx.beginPath();ctx.moveTo(w*.08,y);ctx.lineTo(w*.92,y);ctx.stroke();});ctx.restore();
     if(!visible)return;
     const guide=this.practiceTemplate(this.guideMode==="dotted");ctx.save();ctx.globalAlpha=(this.guideMode==="dotted"?.5:.3)*this.guideOpacity;ctx.drawImage(guide,0,0,w,h);ctx.restore();
