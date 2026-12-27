@@ -16,7 +16,7 @@
 #screen-battle .enemy-unit.boss{width:min(235px,30cqw,52cqh);height:min(235px,52cqh);bottom:13%}
 #screen-battle .enemy-3d-sprite{inset:0;aspect-ratio:1;height:auto;max-height:100%}
 #screen-battle .enemy-unit .target-bubble{top:auto;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);max-width:min(240px,62cqw);width:max-content;white-space:normal;text-align:center;font-size:clamp(.8rem,3cqh,1.2rem);line-height:1.25;z-index:8}
-#screen-battle .enemy-trait{top:auto;bottom:calc(100% + 53px);font-size:.55rem;max-width:100%;white-space:nowrap}
+#screen-battle .enemy-trait{top:auto;bottom:calc(100% + 53px);font-size:.72rem;max-width:100%;white-space:nowrap}
 #screen-battle .enemy-unit.boss .enemy-trait{display:none}
 #screen-battle .recognition-feedback{white-space:normal;overflow-wrap:anywhere;line-height:1.3}
 @media(max-width:1100px){
@@ -34,17 +34,17 @@
   #screen-characters .model-stage{inset:65px 5px 122px;grid-template-columns:32px minmax(0,1fr) 32px}
   #screen-characters .model-rotate{width:30px;height:45px}
   #screen-characters .screen-actions{position:sticky;bottom:0;z-index:12;background:linear-gradient(transparent,#06101ef5 24%);padding:12px 0 8px}
-  #screen-characters .model-badge{font-size:.5rem;padding:4px 6px}
+  #screen-characters .model-badge{font-size:.72rem;padding:4px 6px}
   #screen-difficulty .difficulty-card{min-height:170px;padding:18px 12px 15px 42%;aspect-ratio:auto}
   #screen-difficulty .difficulty-card h2{font-size:.95rem}
-  #screen-difficulty .difficulty-card h3{font-size:.6rem}
-  #screen-difficulty .difficulty-card ul{font-size:.65rem;line-height:1.6}
+  #screen-difficulty .difficulty-card h3{font-size:.72rem}
+  #screen-difficulty .difficulty-card ul{font-size:.72rem;line-height:1.6}
   #screen-difficulty .difficulty-grid{gap:10px}
   #screen-battle .drawing-deck{grid-template-rows:27px 94px minmax(0,1fr)!important}
   #screen-battle .target-panel{display:grid;grid-template-columns:minmax(0,1fr) 72px;grid-template-rows:40px minmax(0,1fr);gap:3px;padding:6px 8px;overflow:hidden}
   #screen-battle .target-display{grid-column:1;grid-row:1;margin:0;padding:5px 0;text-align:left;font-size:clamp(1rem,4.8vw,1.45rem);align-self:center;height:40px;max-height:40px;overflow:auto;box-sizing:border-box}
-  #screen-battle .read-question{position:static;grid-column:2;grid-row:1;min-height:36px;margin:0;font-size:.65rem;padding:3px}
-  #screen-battle .target-panel .recognition-feedback{grid-column:1/-1;grid-row:2;padding:4px 6px;margin:0;font-size:.65rem;white-space:normal;overflow:auto}
+  #screen-battle .read-question{position:static;grid-column:2;grid-row:1;min-height:36px;margin:0;font-size:.72rem;padding:3px}
+  #screen-battle .target-panel .recognition-feedback{grid-column:1/-1;grid-row:2;padding:4px 6px;margin:0;font-size:.72rem;white-space:normal;overflow:auto}
   #screen-battle .target-panel :is(.character-slots,p,small,.accuracy-meter){display:none}
   #screen-battle .enemy-unit{width:min(100px,22cqw,43cqh);height:min(100px,43cqh)}
   #screen-battle .enemy-unit.boss{width:min(125px,28cqw,47cqh);height:min(125px,47cqh)}
@@ -54,3 +54,40 @@
 }
 @media(max-width:430px){#screen-difficulty .difficulty-grid{grid-template-columns:1fr}#screen-difficulty .difficulty-card{min-height:145px;padding-left:43%}#screen-map .lesson-filters label{flex:1;min-width:120px}}
 @media(prefers-reduced-motion:reduce){#app button{transition:none!important}}
+/* Everything a pupil reads and copies uses TH Sarabun PSK. It is drawn smaller
+   than Kanit at the same size, so sizes here are deliberately larger. */
+#screen-battle :is(.target-display,.target-bubble,.character-slots span),#screen-content .content-examples span{font-family:"TH Sarabun PSK","DH Sarabun UI",sans-serif;letter-spacing:0;font-weight:700}
+#screen-battle .target-display{--target-max:84px;--target-lines:2;font-size:84px;line-height:1.15;overflow-wrap:normal;padding:4px 2px}
+#screen-battle .enemy-unit .target-bubble{font-size:clamp(1.35rem,5cqh,1.9rem);line-height:1.1}
+#screen-battle .character-slots span{font-size:1.45rem;line-height:1.35;min-width:22px}
+#screen-content .content-examples span{font-size:1.35rem;line-height:1.15}
+/* Battle instructions were too small to read on a classroom screen. */
+#screen-battle .target-panel p{font-size:.86rem}
+#screen-battle .recognition-feedback{font-size:.86rem}
+#app .quick-dock>:is(button,a,.dock-stars){clip-path:none;border-radius:12px}
+#app .profile-chip small span{display:inline}
+#toast:not(.show){visibility:hidden}
+@media(max-width:1100px){#screen-battle .target-display{--target-max:60px;--target-lines:3;font-size:60px}}
+@media(max-width:760px){
+  #screen-battle .drawing-deck{grid-template-rows:27px 106px minmax(0,1fr)!important}
+  #screen-battle .target-panel{grid-template-rows:50px minmax(0,1fr)}
+  #screen-battle .target-display{--target-max:42px;--target-lines:1;height:50px;max-height:50px;padding:0;overflow:hidden}
+  #screen-battle .enemy-unit .target-bubble{font-size:1.3rem;padding:3px 9px}
+  #screen-battle .target-panel .recognition-feedback{font-size:.76rem}
+}
+@media(min-width:761px){#screen-battle .target-panel{overflow-y:auto;scrollbar-width:thin}}
+.tool-icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+.tool-icon.flip{transform:scaleX(-1)}
+#app .quick-dock b{white-space:nowrap}
+@media(max-width:760px){
+  /* The pause button is 44px wide; the column must be too, or it covers the stage name. */
+  #screen-battle .battle-hud{grid-template-columns:44px minmax(0,1fr) auto 48px 42px;gap:6px}
+  #screen-battle .battle-hud .icon-button{width:44px;min-width:44px;padding:0}
+  #screen-battle .battle-hud .hud-stage{min-width:0}
+  #screen-battle .battle-hud .hud-stage b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #screen-battle .battle-hud .hearts{min-width:0}
+}
+#screen-battle .distance-line{z-index:3;color:#9db4cc}
+#screen-battle .character-slots{gap:2px 3px}
+#screen-battle .character-slots span{min-width:17px}
+@media(max-width:760px){#screen-main .menu-button{font-size:1.12rem}#screen-main .menu-button.primary,#screen-main #start-button{font-size:1.3rem}}

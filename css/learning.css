@@ -1,4 +1,7 @@
-/* Fonts are for recognition templates only; existing UI typography is unchanged. */
+/* TH Sarabun PSK is the model letterform for everything pupils read and copy.
+   Mali and Noto Sans Thai Looped remain recognition templates only. */
+@font-face{font-family:"TH Sarabun PSK";src:url("../assets/fonts/THSarabunPSK-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"TH Sarabun PSK";src:url("../assets/fonts/THSarabunPSK-Bold.woff2") format("woff2");font-weight:700;font-display:swap}
 @font-face{font-family:"DH Handwriting";src:url("../assets/fonts/Mali-Regular.ttf") format("truetype");font-display:swap}
 @font-face{font-family:"DH Thai Looped";src:url("../assets/fonts/NotoSansThaiLooped.ttf") format("truetype");font-display:swap}
 #screen-battle .target-panel{position:relative}
