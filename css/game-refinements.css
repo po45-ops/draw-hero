@@ -195,3 +195,4 @@ html,body{overscroll-behavior-y:none}
 #screen-battle .canvas-wrap{--tools:48px;min-height:0;padding-bottom:0;overflow:hidden}
 #screen-battle .canvas-wrap #drawing-canvas{position:absolute;left:0;top:0;width:100%;height:calc(100% - var(--tools));min-height:0}
 @media(max-width:760px),(max-height:520px){#screen-battle .canvas-wrap{--tools:40px}}
+@media(min-width:761px) and (min-height:521px){#screen-battle .player-unit{height:min(230px,86cqh);bottom:11%}}
