@@ -97,7 +97,7 @@
     const ctx=canvas.getContext("2d");ctx.fillStyle="#000";ctx.textAlign="center";ctx.textBaseline="middle";
     const length=Array.from(String(character).replace(/\s+/g," ")).length;
     const size=length<=1?300:length<=3?230:length<=6?150:length<=12?92:58;
-    ctx.font=`${fontWeight||700} ${size}px ${fontFamily||"Kanit, Tahoma, Arial, sans-serif"}`;
+    ctx.font=`${fontWeight||700} ${size}px ${fontFamily||"\"TH Sarabun PSK\", Tahoma, Arial, sans-serif"}`;
     ctx.fillText(character,canvas.width/2,canvas.height/2+12,canvas.width-42);return canvas;
   }
   function nearby(binary,x,y,radius){

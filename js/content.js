@@ -11,7 +11,7 @@
         type, language, display:String(item.display), answer:String(item.answer), difficulty:"normal",
         guideMode:"dotted", recognitionMode:type === "shape" || type === "line" ? "geometry" : "raster",
         threshold:type === "shape" || type === "line" ? 48 : 55, timeLimit:9,
-        hint:language === "th" ? "เขียนตามตัวอย่าง" : "Draw the answer shown", reward:100,
+        hint:language === "th" ? "เขียนตามตัวอย่าง" : language === "symbol" ? "วาดตามแบบที่แสดง" : "Draw the answer shown", reward:100,
         wholeAnswer:false
       }, options || {}, item));
     });

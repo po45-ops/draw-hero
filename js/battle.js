@@ -48,7 +48,7 @@
     }
     initBoard(){
       if(this.board)this.board.destroy();
-      this.board=new window.DrawHero.DrawingBoard($("drawing-canvas"),{onStart:()=>window.DrawHero.Audio.ensure()});
+      this.board=new window.DrawHero.DrawingBoard($("drawing-canvas"),{autoFit:true,onStart:()=>window.DrawHero.Audio.ensure()});
       this.board.setWidth($("stroke-width").value);this.selectTool("pen");
     }
     renderPlayer(){
@@ -79,23 +79,37 @@
     escape(value){const node=document.createElement("span");node.textContent=String(value);return node.innerHTML;}
     activeEnemy(){return this.enemies[0]||null;}
     currentQuestion(){const enemy=this.activeEnemy();return enemy?enemy.question:this.questions[this.questionCursor%this.questions.length];}
-    splitAnswer(answer){return Array.from(String(answer)).filter(char=>char!==" ");}
+    splitAnswer(answer){
+      // One written cluster per slot: a vowel or tone mark stays on its consonant.
+      const slots=[];for(const char of String(answer).normalize("NFC"))if(/\s/.test(char))continue;else if(slots.length&&/[\u0e31\u0e33-\u0e3a\u0e47-\u0e4e]/.test(char))slots[slots.length-1]+=char;else slots.push(char);
+      return slots;
+    }
+    // Recognizer units differ from written clusters (แ = 2 stems, น้ำ = 2 parts).
+    slotForUnit(answer,unit){const slots=this.splitAnswer(answer);let seen=0;for(let i=0;i<slots.length;i+=1){seen+=window.DrawHero.Handwriting.units(slots[i]).length;if(unit<seen)return {number:i+1,text:slots[i]};}return {number:unit+1,text:""};}
+    // Shrink long questions to fit instead of breaking inside a Thai word.
+    fitTarget(){
+      const node=$("target-display"),style=getComputedStyle(node),max=parseFloat(style.getPropertyValue("--target-max"))||64,lines=parseFloat(style.getPropertyValue("--target-lines"))||2;
+      node.style.whiteSpace=String(this.currentQuestion().type||"").startsWith("math_")?"nowrap":"";
+      const fits=(from,to,rows)=>{for(let size=from;size>=to;size-=2){node.style.fontSize=`${size}px`;if(node.scrollWidth<=node.clientWidth+1&&node.scrollHeight<=size*1.2*rows+16)return true;}return false;};
+      // Prefer one line; use more only when that would make the text too small.
+      if(!(fits(max,lines>1?38:20,1)||fits(Math.min(max,48),20,lines)))fits(20,14,lines+2);
+    }
     answerUnits(question){return question.wholeAnswer?[String(question.answer).trim()]:this.splitAnswer(question.answer);}
     currentCharacter(){const question=this.currentQuestion(),units=this.answerUnits(question);return units[Math.min(this.slotIndex,units.length-1)]||String(question.answer);}
-    categoryFor(question){if(question.type.startsWith("math_"))return"math";if(question.type.includes("phrase"))return"phrase";if(question.type.includes("word")||question.type.endsWith("_basic"))return"word";if(question.type==="english_lower")return"english_letter";return question.type;}
+    categoryFor(question){if(String(question.type||"").startsWith("math_"))return"math";if(String(question.type||"").includes("phrase"))return"phrase";if(String(question.type||"").includes("word")||question.type.endsWith("_basic"))return"word";if(question.type==="english_lower")return"english_letter";return question.type;}
     setQuestion(){
       const q=this.currentQuestion();if(!q)return;
       const readingKey=`${this.questionCursor}:${q.id||this.questions.indexOf(q)}`;
       if(this.readingQuestionKey!==readingKey){this.readingQuestionKey=readingKey;this.readingBudget=6;this.readingGrace=0;this.hintUsed=false;}
-      this.slotIndex=0;this.questionTime=this.stage.practice?this.stage.timeLimit:Number(q.timeLimit)||this.stage.timeLimit;this.timeLeft=this.questionTime;
+      this.slotIndex=0;this.questionTime=this.stage.practice?this.stage.timeLimit:Number(q.timeLimit)||this.stage.timeLimit;if(this.questionTime>0&&this.game.characterId==="es"&&!this.stage.practice)this.questionTime+=2;this.timeLeft=this.questionTime;
       const unlimitedHint=this.game.mode==="practice"||this.game.characterId==="mimi";
-      if($("hint-count"))$("hint-count").textContent=unlimitedHint?"ไม่จำกัด":this.hintUsed?"ใช้แล้ว":"1 / wave";
-      $("target-display").textContent=q.display;$("target-hint").textContent=q.hint||"วาดตามโจทย์";
+      if($("hint-count"))$("hint-count").textContent=unlimitedHint?"ไม่จำกัด":this.hintUsed?"ใช้แล้ว":"ใช้ได้ 1 ครั้ง";
+      $("target-display").textContent=q.display;$("target-hint").textContent=q.hint||"วาดตามโจทย์";this.fitTarget();
       const category=this.categoryFor(q);document.querySelectorAll("#battle-category-tabs [data-category]").forEach(tab=>tab.classList.toggle("active",tab.dataset.category===category));
       this.renderSlots();this.applyGuide();this.updateEnemyBubbles();this.updateHud();
       const caseInsensitive=this.acceptsEnglishCase(q);
       if(q.language==="en")$("target-hint").textContent=caseInsensitive?"เขียนได้ทั้งพิมพ์ใหญ่และพิมพ์เล็ก แล้วร่ายเวทครั้งเดียว":q.type==="english_lower"?"ฝึกเขียนตัวพิมพ์เล็กตามโจทย์":"ฝึกเขียนตัวพิมพ์ใหญ่ตามโจทย์";
-      window.DrawHero.Handwriting.prepare(this.currentCharacter(),q.language,{caseInsensitive}).then(()=>{if(this.board&&this.currentQuestion()===q)this.board.redraw();});
+      window.DrawHero.Handwriting.prepare(this.currentCharacter(),q.language,{caseInsensitive}).then(()=>{if(this.board&&this.currentQuestion()===q){this.board.redraw();this.fitTarget();}});
       $("accuracy-fill").style.width="0%";$("accuracy-value").textContent="—";
       $("recognition-feedback").className="recognition-feedback";
       $("recognition-feedback").textContent="เขียนคำตอบให้ครบ แล้วกดร่ายเวท";
@@ -107,15 +121,22 @@
     }
     renderSlots(){
       const question=this.currentQuestion(),chars=this.splitAnswer(question.answer),container=$("character-slots");container.innerHTML="";
-      if(question.type.startsWith("math_"))return;
+      if(String(question.type||"").startsWith("math_"))return;
       if(chars.length<=1)return;
       chars.forEach((char,index)=>{const span=document.createElement("span");span.textContent=char;span.className=question.wholeAnswer?"current all-at-once":index<this.slotIndex?"done":index===this.slotIndex?"current":"";container.appendChild(span);});
     }
     applyGuide(){
       const q=this.currentQuestion();
-      this.board.practiceFrame=!!this.stage.practice&&["thai_letter","english_letter","english_lower","number"].includes(q.type);
-      const guided=this.board.practiceFrame&&this.stage.guideMode!=="none";
-      this.board.setGuide(guided?this.currentCharacter():"",guided?this.stage.guideMode:"none");
+      const geometry=(q.recognitionMode||this.stage.contentType)==="geometry";
+      // Words and sentences are traced too; arithmetic never reveals its answer.
+      const traceable=!!this.stage.practice&&!q.type?.startsWith("math_");
+      this.board.practiceFrame=traceable&&!geometry;
+      // In stages the model fades out as difficulty rises (full, dotted, fade, none).
+      const story=["story","custom"].includes(this.game.mode)&&!this.stage.practice&&!q.type?.startsWith("math_");
+      const guideMode=story?window.DrawHero.Levels.difficulties[this.game.difficulty].guideMode:this.stage.guideMode;
+      const guided=(traceable||story)&&guideMode!=="none"&&this.game.save.settings.showGuide!==false;
+      this.board.ruled=!geometry;
+      this.board.setGuide(guided?this.currentCharacter():"",guided?guideMode:"none");
     }
     updateEnemyBubbles(){this.enemies.forEach((enemy,index)=>{const q=index===0?this.currentQuestion():enemy.question;const bubble=enemy.element.querySelector(".target-bubble");if(bubble)bubble.textContent=q.display;});}
     acceptsEnglishCase(question){return question.language==="en"&&!["english_letter","english_lower"].includes(question.type);}
@@ -148,16 +169,16 @@
         if(result.status==="uncertain"){
           const reason=result.details.reason;
           const unclear=result.details.units?.findIndex(unit=>unit.score<65||unit.margin<-3||unit.ambiguousPair);
-          const targetLabel=unclear>=0&&!question.type?.startsWith("math_")?` (${result.details.units[unclear].target})`:"";
-          feedback.textContent=reason==="loading"?"กำลังเตรียมตัวอักษร…":unclear>=0?`ยังอ่านตัวที่ ${unclear+1}${targetLabel} ไม่ชัด • แก้เฉพาะตัวนี้ได้ • ไม่นับผิด`:reason==="segmentation"?"ยังแยกตัวอักษรไม่ชัด • ตรวจช่องไฟ/ตัวที่ขาดหรือเกิน • ไม่นับผิด":"ลองปรับรูปทรงอีกนิด • ไม่นับผิด";
-          if(window.DrawHero.BattleEngine.prototype.grantReadingGrace.call(this))this.message("พักเวลาและศัตรู 3 วินาทีให้แก้ลายมือ");
+          const slot=unclear>=0?window.DrawHero.BattleEngine.prototype.slotForUnit.call(window.DrawHero.BattleEngine.prototype,target,unclear):null,targetLabel=slot&&slot.text&&!question.type?.startsWith("math_")?` (${slot.text})`:"";
+          feedback.textContent=reason==="loading"?"กำลังเตรียมตัวอักษร…":unclear>=0?`ยังอ่านตัวที่ ${slot.number}${targetLabel} ไม่ชัด • แก้เฉพาะตัวนี้ได้ • ไม่นับผิด`:reason==="segmentation"?"ยังแยกตัวอักษรไม่ชัด • ตรวจช่องไฟ/ตัวที่ขาดหรือเกิน • ไม่นับผิด":"ลองปรับรูปทรงอีกนิด • ไม่นับผิด";
+          if(window.DrawHero.BattleEngine.prototype.grantReadingGrace.call(this))this.message("พัก 3 วินาที แก้ลายมือได้เลย");
           feedback.className="recognition-feedback close";
           window.DrawHero.Audio.play("retry");return;
         }
         if(result.status==="incorrect"){
           const mismatch=result.details.units?.findIndex(unit=>unit.margin<=-12&&unit.bestScore>=87);
-          const targetLabel=mismatch>=0&&!question.type?.startsWith("math_")?` (${result.details.units[mismatch].target})`:"";
-          feedback.textContent=mismatch>=0?`ตรวจตัวที่ ${mismatch+1}${targetLabel} อีกครั้ง • แก้เฉพาะตัวนี้ได้`:"ตรวจพบตัวอักษรต่างจากโจทย์ ลองตรวจทีละตัวอีกครั้ง";feedback.className="recognition-feedback retry";
+          const slot=mismatch>=0?window.DrawHero.BattleEngine.prototype.slotForUnit.call(window.DrawHero.BattleEngine.prototype,target,mismatch):null,targetLabel=slot&&slot.text&&!question.type?.startsWith("math_")?` (${slot.text})`:"";
+          feedback.textContent=mismatch>=0?`ตรวจตัวที่ ${slot.number}${targetLabel} อีกครั้ง • แก้เฉพาะตัวนี้ได้`:"ตรวจพบตัวอักษรต่างจากโจทย์ ลองตรวจทีละตัวอีกครั้ง";feedback.className="recognition-feedback retry";
           this.wrongAnswer(result.score);return;
         }
         this.showRecognitionFeedback(result.score,65,true);this.correctAnswer(result.score);return;
@@ -173,6 +194,8 @@
       const units=this.answerUnits(this.currentQuestion());
       if(this.slotIndex<units.length-1){this.slotIndex+=1;this.timeLeft=Math.max(3,this.timeLeft);this.renderSlots();this.applyGuide();this.message(accuracy>82?"PERFECT!":"GOOD!");window.DrawHero.Audio.play("success");this.updateHud();return;}
       this.completedQuestions+=1;
+      const maxHp=(window.DrawHero.Characters.get(this.game.characterId).hp||3)+(this.mastery.level>=3?1:0);
+      if(this.game.characterId==="leen"&&this.combo>0&&this.combo%8===0&&this.hp<maxHp)this.hp+=1;
       this.game.recordAttempt(this.currentQuestion().type,true,accuracy);
       const diff=window.DrawHero.Levels.difficulties[this.game.difficulty];const fast=this.questionTime?this.timeLeft/this.questionTime:1;
       const comboBonus=1+Math.min(this.combo,10)*.1;const gained=Math.round((this.currentQuestion().reward||100)*(diff.scoreMultiplier||1)*comboBonus+fast*50+accuracy*.5);
@@ -198,6 +221,8 @@
     }
     later(fn,ms){const timer=setTimeout(()=>{this.pendingTimers.delete(timer);if(this.running)fn();},ms);this.pendingTimers.add(timer);return timer;}
     advanceAfterHit(){
+      // Survival keeps going until the hearts run out.
+      if(this.stage.endless&&this.stage.refill&&this.questionCursor+1>=this.questions.length)this.questions.push(...this.stage.refill().map(window.DrawHero.Content.resolve).filter(Boolean));
       const enemy=this.activeEnemy();
       if(!enemy){
         this.questionCursor+=1;
@@ -214,7 +239,7 @@
     showHint(){
       if(!this.running||this.paused)return;
       const unlimited=this.game.mode==="practice"||this.game.characterId==="mimi";
-      if(this.hintUsed&&!unlimited){this.message("ใช้คำใบ้ของ Wave นี้แล้ว");return;}
+      if(this.hintUsed&&!unlimited){this.message("ข้อนี้ใช้คำใบ้แล้ว");return;}
       this.hintUsed=true;$("hint-count").textContent=unlimited?"ไม่จำกัด":"ใช้แล้ว";this.message(this.currentQuestion().hint||"อ่านโจทย์ แล้วเขียนคำตอบให้ครบ");
     }
     useSkill(){
@@ -265,14 +290,14 @@
       $("battle-world").textContent=this.game.mode.toUpperCase();$("battle-stage-name").textContent=this.stage.name;
       $("battle-hearts").textContent=this.game.mode==="practice"?"∞":Array.from({length:Math.max(0,this.hp)},()=>"♥").join(" ");
       $("battle-score").textContent=this.score.toLocaleString();$("battle-combo").textContent=`x${this.combo}`;
-      $("battle-wave").textContent=`${Math.min(this.completedQuestions+1,this.questions.length)}/${this.questions.length}`;
+      $("battle-wave").textContent=`${Math.min(this.completedQuestions+1,this.questions.length)}/${this.stage.endless?"∞":this.questions.length}`;
       $("skill-fill").style.width=`${this.skillGauge}%`;this.updateTimer();
     }
     message(text){const box=$("battle-message");box.textContent=text;box.classList.remove("pop");void box.offsetWidth;box.classList.add("pop");}
-    pause(){if(!this.running)return;window.DrawHero.Audio.stopSpeech();this.paused=true;if($("pause-stage"))$("pause-stage").textContent=this.stage?`${this.stage.world||0}-${this.stage.level||1}`:"—";if($("pause-score"))$("pause-score").textContent=this.score.toLocaleString();if($("pause-hearts"))$("pause-hearts").textContent=this.game.mode==="practice"?"∞":Array.from({length:Math.max(0,this.hp)},()=>"♥").join(" ");$("pause-modal").hidden=false;}
+    pause(){if(!this.running)return;window.DrawHero.Audio.stopSpeech();this.paused=true;if($("pause-stage"))$("pause-stage").textContent=this.stage?`${this.stage.world||0}-${this.stage.level||1}`:"—";if($("pause-score"))$("pause-score").textContent=this.score.toLocaleString();if($("pause-hearts"))$("pause-hearts").textContent=this.game.mode==="practice"?"∞":Array.from({length:Math.max(0,this.hp)},()=>"♥").join(" ");const audio=this.game.save.settings;if($("pause-music"))$("pause-music").textContent=audio.music?"เปิด":"ปิด";if($("pause-sound"))$("pause-sound").textContent=audio.sound?"เปิด":"ปิด";$("pause-modal").hidden=false;}
     resume(){if(!this.running)return;$("pause-modal").hidden=true;this.paused=false;this.lastTime=performance.now();}
     finish(victory){
-      if(!this.running)return;window.DrawHero.Audio.stopSpeech();this.running=false;cancelAnimationFrame(this.raf);$("pause-modal").hidden=true;
+      if(!this.running)return;if(this.stage.endless&&this.correct>=21)victory=true;window.DrawHero.Audio.stopSpeech();this.running=false;cancelAnimationFrame(this.raf);$("pause-modal").hidden=true;
       const elapsed=Math.max(1,Math.round((performance.now()-this.startTime)/1000));const accuracy=this.correct?Math.round(this.accuracyTotal/this.correct):0;
       const ratio=this.correct/Math.max(1,this.correct+this.wrong);const stars=ratio>=.9?3:ratio>=.65?2:1;
       const xp=this.stage.rewardXP!==undefined?Number(this.stage.rewardXP):50,coins=this.stage.rewardCoins!==undefined?Number(this.stage.rewardCoins):20;

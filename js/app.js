@@ -108,9 +108,12 @@
     if(isAR)ar.start();else ar.stop();
     battle.start(stage);if(!game.save.tutorialSeen)showTutorial();
   }
+  // Random picks, so long sessions practise different letters each time.
+  function pick(type,count){const ids=DH.Content.byType(type).map(q=>q.id),out=[];while(out.length<count&&ids.length)out.push(ids.splice(Math.floor(Math.random()*ids.length),1)[0]);return out;}
+  function survivalPool(){const pool=[...pick("shape",3),...pick("number",5),...pick("english_letter",5),...pick("thai_letter",8)];return pool.map(id=>[Math.random(),id]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);}
   function startSurvival(){
-    const pool=[...DH.Content.sample("shape",4),...DH.Content.sample("number",5),...DH.Content.sample("english_letter",6),...DH.Content.sample("thai_letter",6)];
-    startBattle({id:"survival_session",name:"บททดสอบไร้จุดจบ",world:0,contentType:"mixed",questions:pool,enemyTypes:["goblin","skeleton","orc","shadow","ghost"],timeLimit:DH.Levels.difficulties[game.difficulty].timeLimit,enemySpeed:1.1,rewardXP:100,rewardCoins:40});
+    const pool=survivalPool();
+    startBattle({id:"survival_session",name:"บททดสอบไร้จุดจบ",world:0,contentType:"mixed",questions:pool,endless:true,refill:survivalPool,enemyTypes:["goblin","skeleton","orc","shadow","ghost"],timeLimit:DH.Levels.difficulties[game.difficulty].timeLimit,enemySpeed:1.1,rewardXP:100,rewardCoins:40});
   }
   function startARBattle(){
     const pool=[...DH.Content.sample("shape",4),...DH.Content.sample("number",3),...DH.Content.sample("thai_letter",3),...DH.Content.sample("english_letter",3)];

@@ -3,7 +3,7 @@
   const C=window.DrawHero.Content;
   const append=(id,type,language,answer,extra={})=>C.questions.push(Object.assign({id,type,language,display:answer,answer,wholeAnswer:true,recognitionMode:"raster",timeLimit:25,threshold:55,hint:"เขียนให้ครบ แล้วร่ายเวทครั้งเดียว",reward:100},extra));
   Array.from("abcdefghijklmnopqrstuvwxyz").forEach(letter=>append(`english_lower_${letter}`,"english_lower","en",letter,{timeLimit:15,hint:"เขียนอักษรภาษาอังกฤษตัวพิมพ์เล็ก"}));
-  (window.DrawHero.WordLists||[]).forEach(list=>list.words.forEach((word,index)=>append(`basic_${list.language}_${list.grade}_${index}`,`${list.language==="th"?"thai":"english"}_basic`,list.language,word,{grade:list.grade,source:{title:list.title,url:list.url},reading:word,timeLimit:Math.max(25,Array.from(word).length*3),hint:`คำพื้นฐาน ป.${list.grade} • เขียนให้ครบทั้งคำ`})));
+  (window.DrawHero.WordLists||[]).forEach(list=>list.words.forEach((word,index)=>word&&append(`basic_${list.language}_${list.grade}_${index}`,`${list.language==="th"?"thai":"english"}_basic`,list.language,word,{grade:list.grade,source:{title:list.title,url:list.url},reading:word,timeLimit:Math.max(25,Array.from(word).length*3),hint:`คำพื้นฐาน ป.${list.grade} • เขียนให้ครบทั้งคำ`})));
   // Deterministic varied arithmetic: non-negative subtraction and integer division.
   for(let grade=1;grade<=6;grade++)for(const operation of ["add","subtract","multiply","divide"]){
     for(let i=0;i<24;i++){

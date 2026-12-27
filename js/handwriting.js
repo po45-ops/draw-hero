@@ -3,11 +3,12 @@
   // Offline template classifier. Never treat a similarity percentage as certainty.
   const DH = window.DrawHero, N = 64;
   const neighbors=[[1,0],[-1,0],[0,1],[0,-1]];
-  const fonts = ["DH Handwriting", "DH Thai Looped", "Arial", "Tahoma"];
+  const fonts = ["TH Sarabun PSK", "DH Handwriting", "DH Thai Looped", "Arial", "Tahoma"];
   const cache = new Map();
   const preparing = new Set();
   let ready = false;
   const readyPromise = document.fonts ? Promise.all([
+    document.fonts.load('100px "TH Sarabun PSK"', "กA1"),
     document.fonts.load('100px "DH Handwriting"', "กA1"),
     document.fonts.load('100px "DH Thai Looped"', "กA1")
   ]).then(loaded => { ready = loaded.every(faces=>faces.length>0); cache.clear(); }).catch(() => { ready = false; }) : Promise.resolve();
@@ -16,7 +17,11 @@
   function units(text) {
     const out=[];
     for(const ch of String(text).normalize("NFC").replace(/\s+/gu,"")) {
-      if(ch==="แ")out.push("เ","เ"); // Two disconnected stems, still validated individually.
+      if(ch==="ำ"&&out.length){
+        // Pupils draw the ring above the consonant and า as a separate stem.
+        out[out.length-1]=out[out.length-1].replace(/([\u0e48-\u0e4b]?)$/u,"ํ$1");out.push("า");
+      }
+      else if(ch==="แ")out.push("เ","เ"); // Two disconnected stems, still validated individually.
       else if(/[\u0e31\u0e34-\u0e3a\u0e47-\u0e4e]/u.test(ch)&&out.length)out[out.length-1]+=ch;
       else out.push(ch);
     }
@@ -52,12 +57,11 @@
     const out=canvas(left.width+right.width,Math.max(left.height,right.height)),ctx=out.getContext("2d");
     ctx.drawImage(left,0,0);ctx.drawImage(right,left.width,0);return out;
   }
-  function englishParts(c){
-    // Disjoint letters can overlap in X (e.g. a long T bar above A).
-    // Find actual ink components before relying on empty vertical columns.
+  // Actual connected pieces of ink, independent of empty vertical columns.
+  function inkPieces(c){
     const scale=Math.min(1,1000/c.width,400/c.height),small=canvas(Math.ceil(c.width*scale),Math.ceil(c.height*scale));
     small.getContext("2d").drawImage(c,0,0,small.width,small.height);
-    const b=bounds(small);if(!b)return [];
+    const b=bounds(small);if(!b)return null;
     const w=small.width,h=small.height,seen=new Uint8Array(w*h),components=[];
     for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++){
       const start=y*w+x;if(seen[start]||b.data[start*4+3]<=64)continue;
@@ -72,12 +76,39 @@
       }
       components.push({x0,x1,y0,y1,points});
     }
+    return {b,w,components};
+  }
+  // Only the vowel/tone marks above or below one Thai consonant.
+  function markPieces(c){
+    const ink=inkPieces(c);if(!ink)return null;
+    const base=ink.components.reduce((a,p)=>p.y1-p.y0>a.y1-a.y0?p:a),h=base.y1-base.y0;
+    const marks=ink.components.filter(p=>p!==base&&((p.y0+p.y1)/2<base.y0+h*.2||p.y0>base.y1-h*.1));if(!marks.length)return null;
+    const out=canvas(c.width,c.height),ctx=out.getContext("2d"),pixels=ctx.createImageData(out.width,out.height);
+    for(const p of marks)for(const i of p.points)pixels.data[(Math.floor(i/ink.w)*out.width+i%ink.w)*4+3]=255;
+    ctx.putImageData(pixels,0,0);return normalize(out);
+  }
+  const markCache=new Map();
+  function markTemplates(unit){
+    if(markCache.size>1500)markCache.clear();
+    if(!markCache.has(unit))markCache.set(unit,fonts.slice(0,3).map(font=>markPieces(render(unit,font))).filter(Boolean));
+    return markCache.get(unit);
+  }
+  function markScore(input,unit){
+    return Math.max(0,...markTemplates(unit).map(sample=>compare(input,sample)));
+  }
+  function letterParts(c,thai=false){
+    // Disjoint letters can overlap in X (e.g. a long T bar above A).
+    const ink=inkPieces(c);if(!ink)return [];
+    const {b,w,components}=ink;
     // Attach dots and detached crossbars to an overlapping stem, but never
     // collapse two full-height letters merely because their columns overlap.
-    const major=components.filter(p=>p.y1-p.y0>=b.h*.36),minor=components.filter(p=>p.y1-p.y0<b.h*.36);
+    // Thai marks can also hang over the next consonant (น้ำ, ต้น): the tallest
+    // piece, not the whole word, decides which pieces are full letters.
+    const tallest=Math.max(...components.map(p=>p.y1-p.y0)),cut=thai?tallest*.5:b.h*.36;
+    const major=components.filter(p=>p.y1-p.y0>=cut),minor=components.filter(p=>p.y1-p.y0<cut);
     for(const p of minor){
       const center=(p.x0+p.x1)/2;
-      const matches=major.filter(q=>Math.min(p.x1,q.x1)-Math.max(p.x0,q.x0)>=-2).sort((a,z)=>Math.abs(center-(a.x0+a.x1)/2)-Math.abs(center-(z.x0+z.x1)/2));
+      const matches=major.filter(q=>thai?center>=q.x0-3&&center<=q.x1+3:Math.min(p.x1,q.x1)-Math.max(p.x0,q.x0)>=-2).sort((a,z)=>Math.abs(center-(a.x0+a.x1)/2)-Math.abs(center-(z.x0+z.x1)/2));
       const q=matches[0];
       if(q){q.points.push(...p.points);q.x0=Math.min(q.x0,p.x0);q.x1=Math.max(q.x1,p.x1);q.y0=Math.min(q.y0,p.y0);q.y1=Math.max(q.y1,p.y1);}else major.push(p);
     }
@@ -138,14 +169,14 @@
     }
     return {points,distance:distances(skeleton),aspect:b.w/b.h,loops};
   }
-  function compare(a,b,thai=false) {
+  function compare(a,b,thai=false,offsets=[-2,0,2]) {
     function direction(points,map,dx,dy){return points.reduce((s,i)=>{
       const x=i%N+dx,y=Math.floor(i/N)+dy;
       return s+(x>=0&&x<N&&y>=0&&y<N?Math.max(0,1-map[y*N+x]/6):0);
     },0)/Math.max(1,points.length);}
     // Small registration offsets absorb pen-width/cropping differences, not missing strokes.
     let match=0;
-    for(const dx of [-2,0,2])for(const dy of [-2,0,2])
+    for(const dx of offsets)for(const dy of offsets)
       match=Math.max(match,Math.sqrt(direction(a.points,b.distance,dx,dy)*direction(b.points,a.distance,-dx,-dy)));
     const aspect=Math.exp(-Math.abs(Math.log(a.aspect/b.aspect)));
     const loopMismatch=thai&&a.loops.length&&b.loops.length?Math.min(...a.loops.flatMap(p=>b.loops.map(q=>Math.hypot(p.x-q.x,p.y-q.y)))):0;
@@ -238,9 +269,12 @@
       const pool=new Set(Array.from("กขฃคฅฆงจฉชซฌญฎฏฐฑฒณดตถทธนบปผฝพฟภมยรลวศษสหฬอฮะาเแโใไๆฯ"));
       units(target).forEach(u=>{
         pool.add(u);pool.add(u.replace(/[\u0e31\u0e34-\u0e3a\u0e47-\u0e4e]/gu,""));
+        // One mark above: ตั, ต้ and ต็ look alike, so each competes with the others.
+        const marks=u.match(/[\u0e31\u0e34-\u0e3a\u0e47-\u0e4e]/gu)||[];
+        if(marks.length===1&&!/[ุู]/.test(u))for(const mark of "ัิี็่้๊๋")pool.add(u.replace(marks[0],mark));
         // Compare nearby vowel/tone forms too; otherwise กี is only compared
         // with กิ and bare consonants and can incorrectly win as กิ.
-        for(const group of ["ัิีึืุู","่้๊๋์็ํ"]){
+        for(const group of ["ัิีึืุู","่้๊๋์็","ํ"]){
           const mark=Array.from(u).find(ch=>group.includes(ch));
           if(mark)for(const replacement of ["",...group])pool.add(u.replace(mark,replacement));
         }
@@ -253,7 +287,11 @@
     const key=unit=>caseInsensitive?unit.toLowerCase():unit;
     const results=parts.map((part,index)=>{
       const input=normalize(part);
-      const scores=candidates.map(unit=>({unit,score:Math.max(...templates(unit).map(sample=>compare(input,sample,/[ก-๛]/u.test(unit))))})).sort((a,b)=>b.score-a.score);
+      const rate=(unit,offsets)=>Math.max(...templates(unit).map(sample=>compare(input,sample,/[ก-๛]/u.test(unit),offsets)));
+      // A quick look at every candidate, then the full comparison for the closest
+      // ones, keeps long Thai words responsive on school tablets.
+      const scores=candidates.map(unit=>({unit,score:rate(unit,[0])})).sort((a,b)=>b.score-a.score);
+      scores.forEach((item,rank)=>{if(rank<24||key(item.unit)===key(expected[index]))item.score=rate(item.unit);});scores.sort((a,b)=>b.score-a.score);
       const wanted=scores.find(s=>key(s.unit)===key(expected[index]));
       // Retry borderline shapes against the same competing alphabet. Lowering the
       // pass threshold alone would also let genuinely different letters through.
@@ -268,7 +306,20 @@
       // Known confusions must win on shape, not pass both spellings through
       // the general small style tolerance.
       const ambiguousPair=best.unit!==expected[index]&&["รฐ","จค"].some(pair=>pair.includes(best.unit)&&pair.includes(expected[index]));
-      return {target:expected[index],recognized:best.unit,score:Math.round(matched.score),bestScore:Math.round(best.score),margin:Math.round(margin),ambiguousPair};
+      // Same consonant, different vowel/tone mark (ตั/ต้): spelling depends on it,
+      // so ask for a clearer mark instead of accepting the nearest one.
+      const bare=unit=>unit.replace(/[\u0e31\u0e34-\u0e3a\u0e47-\u0e4e]/gu,"");
+      let unclearMark=best.unit!==expected[index]&&margin<=-1.5&&/[ก-ฮ]/.test(best.unit)&&bare(best.unit)===bare(expected[index]);
+      if(expected[index]!==bare(expected[index])){
+        // The whole glyph is dominated by the consonant; judge the mark alone.
+        const mark=markPieces(part);
+        if(mark){
+          const own=markScore(mark,expected[index]);
+          const rival=Math.max(0,...scores.filter(s=>s.unit!==expected[index]&&s.score>matched.score-15&&s.unit!==bare(s.unit)&&bare(s.unit)===bare(expected[index])).map(s=>markScore(mark,s.unit)));
+          unclearMark=own<rival-3;
+        }
+      }
+      return {target:expected[index],recognized:best.unit,score:Math.round(matched.score),bestScore:Math.round(best.score),margin:Math.round(margin),ambiguousPair:ambiguousPair||unclearMark};
     });
     const accepted=results.every(r=>r.score>=65&&r.margin>=-3&&!r.ambiguousPair);
     const wrong=results.some(r=>key(r.target)!==key(r.recognized)&&r.bestScore>=87&&r.margin<=-12);
@@ -309,13 +360,15 @@
     const candidates=alphabet(target,options.language,caseInsensitive);
     if(candidates.some(unit=>!cache.has(unit))){prepare(target,options.language,options);return {score:0,status:"uncertain",mode:"handwriting",details:{reason:"loading"}};}
     if(english){
-      const components=englishParts(payload.canvas);
+      const components=letterParts(payload.canvas);
       if(components.length===expected.length)return classify(components,expected,candidates,caseInsensitive);
       // Never merge an extra whole letter to manufacture the expected spelling.
       if(components.length>expected.length)return {score:0,status:"uncertain",mode:"handwriting",details:{reason:"segmentation",expected:expected.length,found:components.length}};
     }
     if(parts.length!==expected.length){
-      const recovered=/[ก-๛]/u.test(target)&&expected.length>=2?recoverJoinedThai(parts,expected,candidates):null;
+      const thai=/[ก-๛]/u.test(target)&&expected.length>=2;let recovered=null;
+      if(thai){const pieces=letterParts(payload.canvas,true);if(pieces.length===expected.length)recovered=classify(pieces,expected,candidates);}
+      if(thai&&recovered?.status!=="correct")recovered=recoverJoinedThai(parts,expected,candidates)||recovered;
       return recovered||{score:0,status:"uncertain",mode:"handwriting",details:{reason:"segmentation",expected:expected.length,found:parts.length}};
     }
     return classify(parts,expected,candidates,caseInsensitive);
@@ -329,7 +382,7 @@
       preparing.add(unit);
       // Yield between glyphs so animation, pen input and pause controls stay responsive.
       await new Promise(resolve=>setTimeout(resolve,0));
-      try{templates(unit);}finally{preparing.delete(unit);}
+      try{templates(unit);if(/[\u0e31\u0e34-\u0e3a\u0e47-\u0e4e]/u.test(unit))markTemplates(unit);}finally{preparing.delete(unit);}
     }
   }
   DH.Handwriting={recognize,prepare,ready:readyPromise,units};
