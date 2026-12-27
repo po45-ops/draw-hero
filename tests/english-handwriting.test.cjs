@@ -2,6 +2,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('nod
 const {createCanvas,GlobalFonts,loadImage}=require('@napi-rs/canvas');
 const root=path.resolve(__dirname,'..');
 GlobalFonts.registerFromPath(path.join(root,'assets/fonts/Mali-Regular.ttf'),'DH Handwriting');
+GlobalFonts.registerFromPath(path.join(root,'assets/fonts/THSarabunPSK-Regular.woff2'),'TH Sarabun PSK');
 GlobalFonts.registerFromPath(path.join(root,'assets/fonts/NotoSansThaiLooped.ttf'),'DH Thai Looped');
 const context={window:{DrawHero:{}},document:{fonts:{load:async()=>[true]},createElement:()=>createCanvas(1,1)},setTimeout,clearTimeout,Uint8Array,Float32Array};
 vm.createContext(context);vm.runInContext(fs.readFileSync(path.join(root,'js/handwriting.js'),'utf8'),context);

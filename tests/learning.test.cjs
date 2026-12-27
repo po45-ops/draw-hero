@@ -3,6 +3,7 @@ const fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
 const {createCanvas,GlobalFonts}=require("@napi-rs/canvas");
 const root=path.resolve(__dirname,"..");
 GlobalFonts.registerFromPath(path.join(root,"assets/fonts/Mali-Regular.ttf"),"DH Handwriting");
+GlobalFonts.registerFromPath(path.join(root,"assets/fonts/THSarabunPSK-Regular.woff2"),"TH Sarabun PSK");
 GlobalFonts.registerFromPath(path.join(root,"assets/fonts/NotoSansThaiLooped.ttf"),"DH Thai Looped");
 const arial="/System/Library/Fonts/Supplemental/Arial.ttf";
 if(fs.existsSync(arial))GlobalFonts.registerFromPath(arial,"Arial");
@@ -157,7 +158,7 @@ async function main(){
   for(const language of ["th","en"])for(let grade=1;grade<=6;grade++){
     const list=DH.WordLists.find(l=>l.language===language&&l.grade===grade);assert.ok(list.words.length>=150);
     const lessons=DH.Levels.levels.filter(l=>l.grade===grade&&l.category==="basic"&&l.world===(language==="th"?1:2));
-    assert.equal(lessons.flatMap(l=>l.questions).length,list.words.length);
+    assert.equal(lessons.flatMap(l=>l.questions).length,list.words.filter(Boolean).length);
   }
   const thaiLetters=DH.Levels.forWorld(1).filter(l=>l.category==="letters").flatMap(l=>l.questions).map(id=>DH.Content.byId(id).answer).join("");
   assert.equal(thaiLetters,"กขฃคฅฆงจฉชซฌญฎฏฐฑฒณดตถทธนบปผฝพฟภมยรลวศษสหฬอฮ");

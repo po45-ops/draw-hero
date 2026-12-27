@@ -1,6 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const {createCanvas,loadImage,GlobalFonts}=require('@napi-rs/canvas');
 GlobalFonts.registerFromPath('assets/fonts/Mali-Regular.ttf','DH Handwriting');
+GlobalFonts.registerFromPath('assets/fonts/THSarabunPSK-Regular.woff2','TH Sarabun PSK');
 GlobalFonts.registerFromPath('assets/fonts/NotoSansThaiLooped.ttf','DH Thai Looped');
 const ctx={window:{DrawHero:{}},document:{fonts:{load:async()=>[true]},createElement:()=>createCanvas(1,1)},setTimeout,clearTimeout,Uint8Array,Float32Array};
 vm.createContext(ctx);vm.runInContext(fs.readFileSync('js/handwriting.js','utf8'),ctx);
@@ -9,12 +10,12 @@ function text(s,font,angle=0){const c=createCanvas(1100,360),p=c.getContext('2d'
 async function recognize(c,target){await H.prepare(target,'th');return H.recognize({canvas:c,target,options:{language:'th'}});}
 async function main(){
   await H.ready;let correct=0,controls=0;
-  for(const font of ['DH Handwriting','DH Thai Looped'])for(const target of ['ร','ฐ','จ','ค','กระจก','จาน','รถ'])for(const angle of [-7,0,7]){
+  for(const font of ['TH Sarabun PSK','DH Handwriting','DH Thai Looped'])for(const target of ['ร','ฐ','จ','ค','กระจก','จาน','รถ','ต้นไม้','กุ้ง','น้ำส้ม','จำปา','บ้าน'])for(const angle of [-7,0,7]){
     const r=await recognize(text(target,font,angle),target);
     assert.notEqual(r.status,'incorrect',`${target} ${font} ${angle} ${JSON.stringify(r)}`);
     if(r.status==='correct')correct++;
   }
-  for(const font of ['DH Handwriting','DH Thai Looped'])for(const [input,target] of [['ฐ','ร'],['ร','ฐ'],['ค','จ'],['จ','ค'],['กฐะจก','กระจก'],['กระคก','กระจก'],['กะจก','กระจก'],['กระจกก','กระจก']]){
+  for(const font of ['TH Sarabun PSK','DH Handwriting','DH Thai Looped'])for(const [input,target] of [['ฐ','ร'],['ร','ฐ'],['ค','จ'],['จ','ค'],['กฐะจก','กระจก'],['กระคก','กระจก'],['กะจก','กระจก'],['กระจกก','กระจก'],['นำ','น้ำ'],['น่ำ','น้ำ'],['น้า','น้ำ'],['บาน','บ้าน'],['บ่าน','บ้าน'],['ต้นไม','ต้นไม้'],['ตันไม้','ต้นไม้'],['กั้ง','กุ้ง'],['จาปา','จำปา'],['ป่า','ป้า']]){
     const r=await recognize(text(input,font),target);assert.notEqual(r.status,'correct',`${input} must not pass as ${target}: ${JSON.stringify(r)}`);controls++;
   }
   if(process.env.DH_THAI_SCREENSHOT){
@@ -27,6 +28,6 @@ async function main(){
       for(const target of ['กฐะจก','กระคก','กระจกก','กะจก'])assert.notEqual((await recognize(c,target)).status,'correct',target);
     }
   }
-  console.log(JSON.stringify({correct,total:42,wrongControls:controls}));
+  console.log(JSON.stringify({correct,total:108,wrongControls:controls}));
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});
