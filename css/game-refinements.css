@@ -91,3 +91,107 @@
 #screen-battle .character-slots{gap:2px 3px}
 #screen-battle .character-slots span{min-width:17px}
 @media(max-width:760px){#screen-main .menu-button{font-size:1.12rem}#screen-main .menu-button.primary,#screen-main #start-button{font-size:1.3rem}}
+/* ---------- 3.4: locked battle screen, bigger phone board, type with weight ---------- */
+html.battle-lock,html.battle-lock body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
+html,body{overscroll-behavior-y:none}
+#screen-battle{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#screen-battle input[type=range]{touch-action:pan-x}
+
+/* Three levels: titles heavy, controls and labels bold, long descriptions regular. */
+#app{-webkit-font-smoothing:antialiased}
+#app :is(button,a,b,strong,label,select,small,h1,h2,h3,.battle-category-tabs span,.recognition-feedback,.distance-line span,.enemy-trait span,.main-footer){font-weight:700}
+#app :is(.screen-header h1,.select-card h2,.mode-card h2,.character-info h2,.result-card h1,.result-card h2,.modal-card h2,.menu-button.primary,.fantasy-button,.cast-button b,.tagline,.world-node h2,.stage-card h2,.stage-card h3,.content-card h2,.content-card h3,.difficulty-card h2){-webkit-text-stroke:.022em currentColor;letter-spacing:.005em}
+#app .screen-header h1,#app .modal-card h2{color:#fff3cf;text-shadow:0 2px 0 #6b4416,0 4px 12px #000c}
+#app .menu-button{color:#eaf3ff;text-shadow:0 1px 2px #000b;-webkit-text-stroke:.012em currentColor}
+#app .menu-button.primary{color:#fff0bf;text-shadow:0 2px 0 #5d3508,0 0 16px #ffb93a88}
+#app .tagline{color:#ffe7a6;text-shadow:0 2px 0 #59340a,0 3px 10px #000}
+#app .fantasy-button.primary{text-shadow:0 1px 0 #fff3c4}
+#app .result-card h1{text-shadow:0 3px 0 #8a4f12,0 6px 16px #000b}
+#app :is(h1,h2,h3){-webkit-text-stroke:.022em currentColor}
+#app :is(p,li){color:#c4d6e8}
+#screen-battle .target-display{color:#fff6d8;-webkit-text-stroke:.012em currentColor;text-shadow:0 2px 0 #4a2f0d,0 3px 10px #000}
+#screen-battle .enemy-unit .target-bubble{-webkit-text-stroke:.012em currentColor}
+#screen-battle .cast-button b{font-size:1.15rem;text-shadow:0 2px 3px #03245c}
+#screen-battle .side-action b{font-size:.92rem;color:#eef6ff}
+#screen-battle .hud-value b,#screen-battle .hud-timer b{-webkit-text-stroke:.012em currentColor}
+#screen-battle .recognition-feedback{color:#d6e5f4}
+
+@media(max-width:760px) and (orientation:portrait){
+  /* Board takes the full width; the three actions move to one row below it. */
+  #screen-battle.active{height:100%;grid-template-rows:52px clamp(118px,20dvh,176px) minmax(0,1fr)}
+  #screen-battle .drawing-deck{grid-template-columns:minmax(0,1fr);grid-template-rows:27px auto minmax(0,1fr) 58px!important;gap:6px}
+  #screen-battle .battle-category-tabs{grid-column:1;grid-row:1}
+  #screen-battle .target-panel{grid-column:1;grid-row:2;grid-template-columns:minmax(0,1fr) 96px;grid-template-rows:46px auto;padding:4px 10px 6px}
+  #screen-battle .target-display{height:46px;max-height:46px}
+  #screen-battle .read-question{font-size:.86rem;min-height:38px}
+  #screen-battle .target-panel .recognition-feedback{font-size:.86rem;min-height:26px;max-height:44px}
+  #screen-battle .canvas-wrap{grid-column:1;grid-row:3}
+  #screen-battle .spell-controls{grid-column:1;grid-row:4;height:58px;grid-template-columns:1.6fr 1fr 1fr;grid-template-rows:58px}
+  #screen-battle .spell-controls>button{grid-column:auto;grid-row:1;height:58px;min-height:0}
+  #screen-battle .cast-button{display:grid;grid-template-columns:auto auto;align-content:center;justify-content:center;column-gap:8px}
+  #screen-battle .cast-button small{display:none}
+  #screen-battle .cast-button b{font-size:1.3rem}
+  #screen-battle .side-action>span{font-size:1rem;line-height:1}
+  #screen-battle .side-action b{font-size:.86rem;line-height:1.15}
+  #screen-battle .side-action small{line-height:1.1}
+}
+@media(max-width:760px) and (orientation:portrait) and (max-height:640px){
+  #screen-battle.active{grid-template-rows:48px 104px minmax(0,1fr)}
+  #screen-battle .battle-category-tabs{display:none}
+  #screen-battle .drawing-deck{grid-template-rows:auto minmax(0,1fr) 50px!important}
+  #screen-battle .target-panel{grid-row:1}#screen-battle .canvas-wrap{grid-row:2}
+  #screen-battle .spell-controls{grid-row:3;height:50px;grid-template-rows:50px}#screen-battle .spell-controls>button{height:50px}
+  #screen-battle .side-action small{display:none}
+}
+
+@media(max-width:760px) and (orientation:portrait){
+  #screen-battle .distance-line{display:none}
+  #screen-battle .player-unit{height:92cqh;width:26cqw;bottom:6%}
+  #screen-battle .enemy-unit{width:min(120px,58cqh);height:min(120px,58cqh);bottom:11%}
+  #screen-battle .enemy-unit.boss{width:min(130px,62cqh);height:min(130px,62cqh);bottom:9%}
+  #screen-battle .enemy-hp{left:8px;right:8px}
+  #screen-missions .mission-board{padding:8px 12px}
+  #screen-missions .mission-board article{grid-template-columns:40px minmax(0,1fr) auto;gap:10px;padding:16px 4px}
+  #screen-missions .mission-board h2{font-size:1.25rem}
+  #screen-difficulty .difficulty-card li{white-space:nowrap}
+  #screen-difficulty .difficulty-card ul{gap:4px 6px;letter-spacing:-.01em}
+  #screen-difficulty .difficulty-card li:before{margin-right:3px}
+}
+/* Phone held sideways: scene on the left, board and actions on the right. */
+@media(max-height:520px) and (orientation:landscape){
+  #screen-battle.active{position:fixed;inset:0;height:100%;min-height:0;overflow:hidden;grid-template-columns:29% minmax(0,1fr);grid-template-rows:46px minmax(0,1fr);padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+  #screen-battle .battle-hud{grid-column:1/-1;grid-row:1;height:46px;min-height:46px;padding:2px 9px}
+  #screen-battle .battle-hud .icon-button{height:40px;min-height:40px}
+  #screen-battle .hud-timer,#screen-battle .hud-timer svg{width:40px;height:40px}
+  #screen-battle .battlefield{grid-column:1;grid-row:2;height:auto;min-height:0}
+  #screen-battle .distance-line,#screen-battle .enemy-trait{display:none}
+  #screen-battle .player-unit{width:44cqw;height:46cqh;left:1%}
+  #screen-battle .enemy-unit{width:min(105px,40cqw);height:min(105px,40cqw)}
+  #screen-battle .drawing-deck{grid-column:2;grid-row:2;grid-template-columns:minmax(0,1fr) 104px;grid-template-rows:48px minmax(0,1fr)!important;gap:5px;padding:5px;min-height:0;overflow:hidden}
+  #screen-battle .battle-category-tabs{display:none}
+  #screen-battle .target-panel{grid-column:1/-1;grid-row:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 92px;grid-template-rows:38px;align-items:center;gap:8px;padding:4px 8px;overflow:hidden}
+  #screen-battle .target-panel :is(.character-slots,p,small,.accuracy-meter){display:none}
+  #screen-battle .target-display{--target-max:36px;--target-lines:1;grid-column:1;grid-row:1;height:38px;max-height:38px;padding:0;margin:0;text-align:left;overflow:hidden}
+  #screen-battle .target-panel .recognition-feedback{grid-column:2;grid-row:1;margin:0;padding:2px 6px;font-size:.8rem;line-height:1.15;max-height:36px;overflow:hidden}
+  #screen-battle .read-question{position:static;grid-column:3;grid-row:1;margin:0;min-height:36px;font-size:.8rem}
+  #screen-battle .canvas-wrap{grid-column:1;grid-row:2;min-height:0;height:100%;padding-bottom:40px;border-width:3px}
+  #screen-battle #drawing-canvas{height:100%;min-height:0}
+  #screen-battle .canvas-toolbar{height:38px;padding:3px;gap:4px}
+  #screen-battle .tool-button{height:32px;min-height:32px;padding:0 8px}
+  #screen-battle .canvas-corner:is(.bl,.br){bottom:42px}
+  #screen-battle .spell-controls{grid-column:2;grid-row:2;display:grid;height:100%;min-height:0;grid-template-columns:1fr;grid-template-rows:1.4fr 1fr 1fr;gap:5px}
+  #screen-battle .spell-controls>button{grid-column:1;grid-row:auto;width:100%;max-width:none;height:100%;min-height:0;padding:2px}
+  #screen-battle .cast-button small,#screen-battle .side-action small{display:none}
+}
+/* Tablets held sideways and laptops: more room for the board, less for the scene. */
+@media(min-width:761px) and (min-height:521px) and (max-height:830px){
+  #screen-battle.active{height:100%;grid-template-rows:56px minmax(150px,33vh) minmax(0,1fr)}
+  #screen-battle .target-panel :is(small,.accuracy-meter){display:none}
+  #screen-battle .target-panel p{margin:4px 0}
+}
+/* The battle always fills exactly one screen, and the canvas never drives layout. */
+#screen-battle.active{position:fixed;inset:0;height:auto;min-height:0;max-height:none;overflow:hidden}
+#screen-battle .drawing-deck{min-height:0;overflow:hidden}
+#screen-battle .canvas-wrap{--tools:48px;min-height:0;padding-bottom:0;overflow:hidden}
+#screen-battle .canvas-wrap #drawing-canvas{position:absolute;left:0;top:0;width:100%;height:calc(100% - var(--tools));min-height:0}
+@media(max-width:760px),(max-height:520px){#screen-battle .canvas-wrap{--tools:40px}}
